@@ -1,0 +1,89 @@
+# ============================================
+# VaR Calculator - Render.com Deployment Configuration
+# https://render.com/docs/blueprint-spec
+# ============================================
+
+services:
+  # --------------------------------------------
+  # Backend Service - FastAPI
+  # --------------------------------------------
+  - type: web
+    name: var-calculator-backend
+    runtime: docker
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    env: python
+    plan: starter
+    branch: main
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.0
+      - key: ENVIRONMENT
+        value: production
+      - key: LOG_LEVEL
+        value: info
+      - key: CORS_ORIGINS
+        value: https://var-calculator-frontend.onrender.com,https://var-dashboard.vercel.app
+      - key: CACHE_TTL
+        value: "300"
+      - key: RATE_LIMIT_REQUESTS
+        value: "100"
+      - key: RATE_LIMIT_WINDOW
+        value: "60"
+      - key: PORT
+        value: "8000"
+    autoDeploy: true
+
+  # --------------------------------------------
+  # Frontend Service - React + Nginx
+  # --------------------------------------------
+  - type: web
+    name: var-calculator-frontend
+    runtime: docker
+    rootDir: frontend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    env: docker
+    plan: starter
+    branch: main
+    envVars:
+      - key: NODE_VERSION
+        value: 18.0.0
+      - key: VITE_API_URL
+        value: https://var-calculator-backend.onrender.com
+      - key: VITE_APP_VERSION
+        value: "1.0.0"
+      - key: NODE_ENV
+        value: production
+    autoDeploy: true
+
+  # --------------------------------------------
+  # Optional: Redis for caching
+  # --------------------------------------------
+  - type: redis
+    name: var-calculator-redis
+    plan: starter
+    ipAllowList: []
+
+# ============================================
+# Alternative: Static Site for Frontend
+# ============================================
+# Uncomment below to use static site instead of Docker
+#
+#   - type: static
+#     name: var-calculator-static
+#     runtime: static
+#     buildCommand: npm install && npm run build
+#     staticPublishPath: ./dist
+#     envVars:
+#       - key: VITE_API_URL
+#         value: https://var-calculator-backend.onrender.com
+#     routes:
+#       - type: rewrite
+#         source: /api/*
+#         destination: https://var-calculator-backend.onrender.com/api/$1
+#       - type: rewrite
+#         source: /*
+#         destination: /index.html

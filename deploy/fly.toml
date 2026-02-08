@@ -1,0 +1,81 @@
+# ============================================
+# VaR Calculator - Fly.io Deployment Configuration
+# https://fly.io/docs/reference/configuration/
+# ============================================
+
+app = "var-calculator"
+primary_region = "sin"  # Singapore region, change as needed
+
+[build]
+  dockerfile = "backend/Dockerfile"
+  build-target = "production"
+
+[env]
+  ENVIRONMENT = "production"
+  LOG_LEVEL = "info"
+  CORS_ORIGINS = "https://var-calculator-frontend.fly.dev,https://var-dashboard.vercel.app"
+  CACHE_TTL = "300"
+  RATE_LIMIT_REQUESTS = "100"
+  RATE_LIMIT_WINDOW = "60"
+
+[http_service]
+  internal_port = 8000
+  force_https = true
+  auto_stop_machines = true
+  auto_start_machines = true
+  min_machines_running = 1
+  processes = ["app"]
+
+  [http_service.concurrency]
+    type = "connections"
+    hard_limit = 100
+    soft_limit = 50
+
+  [[http_service.checks]]
+    interval = "30s"
+    timeout = "10s"
+    grace_period = "5s"
+    method = "GET"
+    path = "/health"
+    protocol = "http"
+    tls_skip_verify = false
+
+[[vm]]
+  cpu_kind = "shared"
+  cpus = 1
+  memory_mb = 512
+
+# ============================================
+# Multi-app deployment (Backend + Frontend)
+# ============================================
+# For separate frontend deployment, create fly.frontend.toml:
+#
+# app = "var-calculator-frontend"
+# primary_region = "sin"
+#
+# [build]
+#   dockerfile = "frontend/Dockerfile"
+#   build-target = "production"
+#
+# [build.args]
+#   VITE_API_URL = "https://var-calculator.fly.dev"
+#   VITE_APP_VERSION = "1.0.0"
+#
+# [http_service]
+#   internal_port = 80
+#   force_https = true
+#   auto_stop_machines = true
+#   auto_start_machines = true
+#   min_machines_running = 1
+#
+# [[http_service.checks]]
+#   interval = "30s"
+#   timeout = "10s"
+#   grace_period = "5s"
+#   method = "GET"
+#   path = "/"
+#
+# [[vm]]
+#   cpu_kind = "shared"
+#   cpus = 0.5
+#   memory_mb = 256

@@ -1,0 +1,87 @@
+# ============================================
+# VaR Calculator - Railway.app Deployment Configuration
+# https://docs.railway.app/deploy/config-as-code
+# ============================================
+
+version: 2
+
+# --------------------------------------------
+# Backend Service - FastAPI
+# --------------------------------------------
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      target: production
+    ports:
+      - port: 8000
+        path: /
+    healthcheck:
+      path: /health
+      port: 8000
+    environment:
+      ENVIRONMENT: production
+      LOG_LEVEL: info
+      CORS_ORIGINS: "https://var-calculator-frontend.up.railway.app,https://var-dashboard.vercel.app"
+      CACHE_TTL: "300"
+      RATE_LIMIT_REQUESTS: "100"
+      RATE_LIMIT_WINDOW: "60"
+      PORT: "8000"
+    deploy:
+      restartPolicy:
+        condition: on-failure
+        delay: 5s
+        maxAttempts: 3
+      resources:
+        cpu: 1
+        memory: 512Mi
+
+  # --------------------------------------------
+  # Frontend Service - React + Nginx
+  # --------------------------------------------
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      target: production
+      args:
+        VITE_API_URL: "https://var-calculator-backend.up.railway.app"
+        VITE_APP_VERSION: "1.0.0"
+        NODE_ENV: production
+    ports:
+      - port: 80
+        path: /
+    healthcheck:
+      path: /
+      port: 80
+    dependsOn:
+      - backend
+    deploy:
+      restartPolicy:
+        condition: on-failure
+        delay: 5s
+        maxAttempts: 3
+      resources:
+        cpu: 0.5
+        memory: 256Mi
+
+  # --------------------------------------------
+  # Optional: Redis for caching
+  # --------------------------------------------
+  redis:
+    image: redis:7-alpine
+    ports:
+      - port: 6379
+    environment:
+      REDIS_ARGS: "--appendonly yes --maxmemory 128mb --maxmemory-policy allkeys-lru"
+    volumes:
+      - redis-data:/data
+    deploy:
+      resources:
+        cpu: 0.25
+        memory: 128Mi
+
+volumes:
+  redis-data:
+    size: 1Gi

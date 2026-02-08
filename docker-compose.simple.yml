@@ -1,0 +1,36 @@
+# ============================================
+# VaR Calculator - Simple Docker Compose
+# Use this if the main docker-compose.yml fails
+# ============================================
+
+version: '3.8'
+
+services:
+  backend:
+    build: ./backend
+    container_name: var-backend
+    ports:
+      - "8000:8000"
+    environment:
+      - ENVIRONMENT=production
+      - CORS_ORIGINS=http://localhost,http://localhost:80,http://localhost:5173,http://frontend:80
+    networks:
+      - var-network
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    container_name: var-frontend
+    ports:
+      - "80:80"
+    environment:
+      - VITE_API_URL=http://localhost:8000
+    depends_on:
+      - backend
+    networks:
+      - var-network
+    restart: unless-stopped
+
+networks:
+  var-network:
+    driver: bridge

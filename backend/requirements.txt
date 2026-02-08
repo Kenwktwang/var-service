@@ -1,0 +1,42 @@
+# VaR Calculator API - Python Dependencies
+# Generated for FastAPI backend with financial data processing capabilities
+
+# Web Framework
+fastapi==0.109.0
+uvicorn[standard]==0.27.0
+python-multipart==0.0.6
+
+# Data Validation & Settings
+pydantic==2.5.3
+pydantic-settings==2.1.0
+
+# Financial Data
+yfinance==0.2.36
+
+# Data Processing
+pandas==2.1.4
+numpy==1.26.3
+
+# Scientific Computing
+scipy==1.11.4
+
+# Report Generation
+reportlab==4.0.9
+openpyxl==3.1.2
+
+# HTTP Client (for potential external APIs)
+httpx==0.26.0
+
+# Environment Variables
+python-dotenv==1.0.0
+
+# Caching (optional, for production)
+# redis==5.0.1
+
+# Monitoring (optional, for production)
+# prometheus-client==0.19.0
+
+# Testing (development only)
+pytest==7.4.4
+pytest-asyncio==0.23.3
+httpx==0.26.0
